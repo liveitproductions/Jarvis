@@ -1,1 +1,28 @@
-{"framework":null,"buildCommand":null,"installCommand":null,"outputDirectory":"."}
+{
+  "framework": null,
+  "buildCommand": null,
+  "installCommand": null,
+  "outputDirectory": ".",
+  "functions": {
+    "api/reason.js": {
+      "maxDuration": 180
+    },
+    "api/cron.js": {
+      "maxDuration": 180
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron?job=contracts",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron?job=sales",
+      "schedule": "30 12 * * *"
+    },
+    {
+      "path": "/api/cron?job=briefing",
+      "schedule": "0 14 * * *"
+    }
+  ]
+}
