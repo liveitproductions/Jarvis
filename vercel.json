@@ -12,6 +12,9 @@
     },
     "api/chat.js": {
       "maxDuration": 120
+    },
+    "api/tasks.js": {
+      "maxDuration": 180
     }
   },
   "crons": [
