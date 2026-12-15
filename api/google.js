@@ -10,9 +10,17 @@ const SCOPES = Object.freeze({
 });
 const SERVICES = Object.keys(SCOPES);
 const error = (message, status = 502) => Object.assign(new Error(message), {status});
+const CONFIG_NAMES = ['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','COLETO_GOOGLE_ENCRYPTION_KEY','SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
+function configValues(){return Object.fromEntries(CONFIG_NAMES.map(name=>[name,String(process.env[name]||'').trim()]))}
+function configIssues(values=configValues()){
+  const issues=CONFIG_NAMES.filter(name=>!values[name]).map(name=>({name,reason:'Missing from production environment'}));
+  if(values.COLETO_GOOGLE_ENCRYPTION_KEY&&!/^[a-fA-F0-9]{64}$/.test(values.COLETO_GOOGLE_ENCRYPTION_KEY))issues.push({name:'COLETO_GOOGLE_ENCRYPTION_KEY',reason:'Must contain exactly 64 hexadecimal characters (0–9, a–f).'});
+  return issues;
+}
 function config() {
-  const {GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, COLETO_GOOGLE_ENCRYPTION_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY} = process.env;
-  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !/^[a-fA-F0-9]{64}$/.test(COLETO_GOOGLE_ENCRYPTION_KEY || '') || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return null;
+  const values=configValues();
+  if(configIssues(values).length)return null;
+  const {GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, COLETO_GOOGLE_ENCRYPTION_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY}=values;
   return {clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET, key: Buffer.from(COLETO_GOOGLE_ENCRYPTION_KEY, 'hex'), url: SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/coleto_google_connection', serviceKey: SUPABASE_SERVICE_ROLE_KEY};
 }
 function encrypt(value, key, purpose) {
@@ -104,7 +112,7 @@ module.exports=async(req,res)=>{
   if(!auth.authorized(req))return res.status(401).json({error:'Unauthorized'});
   try{
     if(action==='status'&&req.method==='GET'){
-      if(!c)return res.json({configured:false,connected:false,services:[],pending:false});
+      if(!c)return res.json({configured:false,connected:false,services:[],pending:false,issues:configIssues()});
       const row=await db(c), f=flow(req,c), session=auth.session(req);
       return res.json({configured:true,connected:!!row,services:SERVICES.filter(s=>row?.scopes?.includes(SCOPES[s])),connectedAt:row?.connected_at||null,pending:!!(session&&f?.phase==='finish'&&equal(f.session,session.n))});
     }
