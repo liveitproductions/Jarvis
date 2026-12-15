@@ -1,4 +1,5 @@
 const crypto=require('node:crypto');
+const auth=require('../lib/auth');
 const reason=require('./reason');
 const agents=['COLETO','SARAH','AVA','BOBBY','ATLAS','HUNTER','SCOUT','PENNY','MILES','NEXUS'];
 const scopes=['All businesses','Omnium Productions','Wings Over Enid','Coleto Prime','Red Moon Catering','SupplyIQ'];
@@ -6,7 +7,7 @@ module.exports=async(req,res)=>{
 res.setHeader('Cache-Control','no-store');
 const secret=process.env.COLETO_ACCESS_TOKEN,url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const hash=s=>crypto.createHash('sha256').update(s).digest();
-if(!secret||!crypto.timingSafeEqual(hash(req.headers.authorization||''),hash('Bearer '+secret)))return res.status(401).json({error:'Unauthorized'});
+if(!auth.authorized(req))return res.status(401).json({error:'Unauthorized'});
 if(!url||!key)return res.status(503).json({error:'Database not configured'});
 const base=url+'/rest/v1/coleto_tasks',headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'};
 async function db(q='',method='GET',body){const r=await fetch(base+q,{method,headers,...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Cloud tasks HTTP '+r.status+'; check Phase 4 schema');return r.json()}

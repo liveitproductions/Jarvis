@@ -1,11 +1,12 @@
 const crypto=require('node:crypto');
+const auth=require('../lib/auth');
 module.exports=async(req,res)=>{
 res.setHeader('Cache-Control','no-store');
 if(req.method!=='POST')return res.status(405).json({error:'POST required'});
 const key=process.env.OPENAI_API_KEY, secret=process.env.COLETO_ACCESS_TOKEN;
 if(!key||!secret||secret.length<32)return res.status(503).json({error:'AI not configured: set OPENAI_API_KEY and a random COLETO_ACCESS_TOKEN of at least 32 characters.'});
 const hash=s=>crypto.createHash('sha256').update(s).digest();
-if(!crypto.timingSafeEqual(hash(req.headers.authorization||''),hash('Bearer '+secret)))return res.status(401).json({error:'Invalid access token'});
+if(!auth.authorized(req))return res.status(401).json({error:'Invalid access token'});
 let b=req.body;if(typeof b==='string'){try{b=JSON.parse(b)}catch{return res.status(400).json({error:'Invalid JSON'})}}
 if(!b||typeof b.text!=='string'||!b.text.trim()||b.text.length>12000)return res.status(400).json({error:'Invalid task'});
 const roles=['COLETO','SARAH','AVA','BOBBY','ATLAS','HUNTER','SCOUT','PENNY','MILES','NEXUS'];

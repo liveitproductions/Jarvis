@@ -1,11 +1,12 @@
 const crypto=require('node:crypto');
+const auth=require('../lib/auth');
 const scopes=['All businesses','Omnium Productions','Wings Over Enid','Coleto Prime','Red Moon Catering','SupplyIQ'];
 const agents=['COLETO','SARAH','AVA','BOBBY','ATLAS','HUNTER','SCOUT','PENNY','MILES','NEXUS'];
 module.exports=async(req,res)=>{
 res.setHeader('Cache-Control','no-store');
 const secret=process.env.COLETO_ACCESS_TOKEN,key=process.env.SUPABASE_SERVICE_ROLE_KEY,url=process.env.SUPABASE_URL,ai=process.env.OPENAI_API_KEY;
 const hash=s=>crypto.createHash('sha256').update(s).digest();
-if(!secret||!crypto.timingSafeEqual(hash(req.headers.authorization||''),hash('Bearer '+secret)))return res.status(401).json({error:'Unauthorized'});
+if(!auth.authorized(req))return res.status(401).json({error:'Unauthorized'});
 if(!key||!url||!ai)return res.status(503).json({error:'Cloud configuration missing'});
 let b=req.body||{};if(typeof b==='string'){try{b=JSON.parse(b)}catch{return res.status(400).json({error:'Invalid JSON'})}}const scope=req.method==='GET'?req.query.scope:b.scope;
 if(!scopes.includes(scope))return res.status(400).json({error:'Invalid workspace'});

@@ -1,10 +1,11 @@
 const crypto=require('node:crypto');
+const auth=require('../lib/auth');
 const jobs={contracts:['Contract radar','ATLAS','Find currently open US federal military catering and staffing solicitations. Prioritize official SAM.gov notices, deadlines and solicitation links.'],sales:['Sales intelligence','HUNTER','Find newly announced US data center construction projects and public business contacts for catering and workforce staffing proposals.'],briefing:['Daily briefing','COLETO','Prepare an executive public-market briefing on federal contracting, data center construction and event industry developments. Do not claim access to private business records.']};
 module.exports=async(req,res)=>{
 const secret=process.env.CRON_SECRET,url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY,ai=process.env.OPENAI_API_KEY;
 const manual=req.method==='POST', token=manual?process.env.COLETO_ACCESS_TOKEN:secret;
 const hash=s=>crypto.createHash('sha256').update(s).digest();
-if(!token||token.length<32||!crypto.timingSafeEqual(hash(req.headers.authorization||''),hash('Bearer '+token)))return res.status(401).json({error:'Unauthorized'});
+if(!token||token.length<32||(manual?!auth.authorized(req):!crypto.timingSafeEqual(hash(req.headers.authorization||''),hash('Bearer '+token))))return res.status(401).json({error:'Unauthorized'});
 if(!manual&&req.method!=='GET')return res.status(405).json({error:'GET or POST required'});
 if(process.env.COLETO_SCHEDULE_ENABLED!=='true'||!url||!key||!ai)return res.status(503).json({error:'Scheduler disabled or not configured'});
 const name=req.query.job,job=jobs[name];if(!job)return res.status(400).json({error:'Unknown routine'});

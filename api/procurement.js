@@ -1,8 +1,9 @@
 const crypto=require('node:crypto');
+const auth=require('../lib/auth');
 module.exports=async(req,res)=>{
 res.setHeader('Cache-Control','no-store');
 const hash=s=>crypto.createHash('sha256').update(s).digest(),secret=process.env.COLETO_ACCESS_TOKEN;
-if(!secret||!crypto.timingSafeEqual(hash(req.headers.authorization||''),hash('Bearer '+secret)))return res.status(401).json({error:'Unauthorized'});
+if(!auth.authorized(req))return res.status(401).json({error:'Unauthorized'});
 if(req.method!=='POST')return res.status(405).json({error:'POST required'});
 const b=req.body||{},q=String(b.keyword||'').slice(0,200),offset=Math.max(0,Math.min(10000,Number(b.offset)||0));
 try{
