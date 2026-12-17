@@ -2,7 +2,8 @@ const auth=require('../lib/auth');
 const maxBytes=2*1024*1024;
 const allowed=['tasks','settings','reports','favorites','savedSearches','pursuits','crm'];
 function validate(payload){if(!payload||typeof payload!=='object'||Array.isArray(payload)||payload.version!==1)return false;if(Object.keys(payload).some(k=>k!=='version'&&!allowed.includes(k)))return false;for(const key of ['tasks','reports','favorites','savedSearches','pursuits','crm']){if(key==='crm'&&payload[key]===undefined)continue;if(!Array.isArray(payload[key])||payload[key].length>25000||payload[key].some(x=>!x||typeof x!=='object'||Array.isArray(x)))return false;}
-if(!payload.settings||typeof payload.settings!=='object'||Array.isArray(payload.settings)||Object.keys(payload.settings).some(k=>!['greeting','autoSpeak','activeWorkspace'].includes(k)))return false;
+if(!payload.settings||typeof payload.settings!=='object'||Array.isArray(payload.settings)||Object.keys(payload.settings).some(k=>!['greeting','autoSpeak','activeWorkspace','companyNaics'].includes(k)))return false;
+const profiles=payload.settings.companyNaics;if(profiles!==undefined&&(!profiles||typeof profiles!=='object'||Array.isArray(profiles)||Object.entries(profiles).some(([scope,codes])=>!['All businesses','Omnium Productions','Wings Over Enid','Coleto Prime','Red Moon Catering','SupplyIQ'].includes(scope)||!Array.isArray(codes)||codes.length<1||codes.length>12||codes.some(x=>typeof x!=='string'||!/^\d{6}$/.test(x)))))return false;
 return Buffer.byteLength(JSON.stringify(payload),'utf8')<=maxBytes}
 module.exports=async(req,res)=>{
 res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');

@@ -9,7 +9,9 @@ module.exports=async(req,res)=>{
   if(req.method==='GET'){
    const id=req.query?.id;
    if(id!==undefined){if(!uuid(id))return res.status(400).json({error:'Invalid task ID'});const rows=await db(qid(id));return res.json({tasks:rows});}
-   return res.json({tasks:await db('?order=created_at.desc&limit=200'),background:configuration()});
+   const scope=req.query?.scope;if(scope!==undefined&&!scopes.includes(scope))return res.status(400).json({error:'Invalid workspace'});
+   const scopeFilter=scope?'scope=eq.'+encodeURIComponent(scope)+'&':'';
+   return res.json({tasks:await db('?'+scopeFilter+'order=created_at.desc&limit=200'),background:configuration()});
   }
   if(req.method!=='POST')return res.status(405).json({error:'POST required'});
   let b;try{b=typeof req.body==='string'?JSON.parse(req.body):req.body||{}}catch{return res.status(400).json({error:'Invalid JSON'})}
