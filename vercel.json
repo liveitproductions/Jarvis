@@ -15,6 +15,9 @@
     },
     "api/tasks.js": {
       "maxDuration": 180
+    },
+    "api/worker.js": {
+      "maxDuration": 180
     }
   },
   "crons": [
@@ -29,6 +32,10 @@
     {
       "path": "/api/cron?job=briefing",
       "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/worker",
+      "schedule": "*/2 * * * *"
     }
   ]
 }

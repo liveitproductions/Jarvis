@@ -1,44 +1,60 @@
-const crypto=require('node:crypto');
 const auth=require('../lib/auth');
-const reason=require('./reason');
-const agents=['COLETO','SARAH','AVA','BOBBY','ATLAS','HUNTER','SCOUT','PENNY','MILES','NEXUS'];
-const scopes=['All businesses','Omnium Productions','Wings Over Enid','Coleto Prime','Red Moon Catering','SupplyIQ'];
+const svc=require('../lib/task-execution');
+const {agents,scopes,uuid,now,marker,qid,lease,configuration,database,queuedMarker,claim,execute,recover}=svc;
 module.exports=async(req,res)=>{
-res.setHeader('Cache-Control','no-store');
-const secret=process.env.COLETO_ACCESS_TOKEN,url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
-const hash=s=>crypto.createHash('sha256').update(s).digest();
-if(!auth.authorized(req))return res.status(401).json({error:'Unauthorized'});
-if(!url||!key)return res.status(503).json({error:'Database not configured'});
-const base=url+'/rest/v1/coleto_tasks',headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'};
-async function db(q='',method='GET',body){const r=await fetch(base+q,{method,headers,...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Cloud tasks HTTP '+r.status+'; check Phase 4 schema');return r.json()}
-try{
-if(req.method==='GET')return res.json({tasks:await db('?order=created_at.desc&limit=200')});
-if(req.method!=='POST')return res.status(405).json({error:'POST required'});
-const b=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
-if(b.action==='create'){
-if(!scopes.includes(b.scope)||!agents.includes(b.agent)||typeof b.text!=='string'||!b.text.trim()||b.text.length>8000)return res.status(400).json({error:'Invalid assignment'});
-return res.json({task:(await db('','POST',{scope:b.scope,agent:b.agent,body:b.text,priority:['low','normal','high','urgent'].includes(b.priority)?b.priority:'normal',due_at:b.due_at||null}))[0]});
-}
-if(!/^[0-9a-f-]{36}$/i.test(b.id||''))return res.status(400).json({error:'Invalid task ID'});
-const q='?id=eq.'+b.id;
-const transitions={approve:['pending','approved'],reject:['pending','rejected'],accept:['review','complete'],return:['review','approved'],retry:['failed','approved']};
-if(transitions[b.action]){const [from,to]=transitions[b.action];const rows=await db(q+'&status=eq.'+from,'PATCH',{status:to,updated_at:new Date().toISOString()});if(!rows.length)return res.status(409).json({error:'Task status changed'});return res.json({task:rows[0]});}
-if(b.action==='recover'){
-const threshold=new Date(Date.now()-240000).toISOString();
-const rows=await db(q+'&status=eq.running&updated_at=lt.'+encodeURIComponent(threshold),'PATCH',{status:'failed',result:{error:'No execution completion received after 4 minutes; retry to start a fresh run.'},updated_at:new Date().toISOString()});
-if(!rows.length)return res.status(409).json({error:'Run is not stalled or status changed'});
-return res.json({task:rows[0]});
-}
-const runFrom={run:'approved','approve-run':'pending','retry-run':'failed'}[b.action];
-if(!runFrom)return res.status(400).json({error:'Unknown action'});
-const startedAt=new Date().toISOString();
-const rows=await db(q+'&status=eq.'+runFrom,'PATCH',{status:'running',updated_at:startedAt});
-if(!rows.length)return res.status(409).json({error:'Task status changed; refresh before running'});
-const t=rows[0];
-try{
-let status=200,result;await reason({method:'POST',headers:req.headers,body:{text:t.body,scope:t.scope,role:t.agent,manualOverride:true,mode:'execute'}},{setHeader(){},status(n){status=n;return this},json(x){result=x;return this}});
-if(status!==200||!result?.report)throw Error(result?.error||'Execution failed');
-const saved=await db(q+'&status=eq.running&updated_at=eq.'+encodeURIComponent(t.updated_at),'PATCH',{status:'review',result,updated_at:new Date().toISOString()});if(!saved.length)return res.status(409).json({error:'Task changed before the result could be saved; refresh'});return res.json({task:saved[0]});
-}catch(err){const message=String(err.message||'Execution failed').slice(0,250);await db(q+'&status=eq.running&updated_at=eq.'+encodeURIComponent(t.updated_at),'PATCH',{status:'failed',result:{error:message},updated_at:new Date().toISOString()});return res.status(502).json({error:'Task execution failed: '+message});}
-}catch(err){return res.status(502).json({error:String(err.message).startsWith('Cloud tasks HTTP')?err.message:'Cloud task request failed'});}
+ res.setHeader('Cache-Control','no-store');
+ if(!auth.authorized(req))return res.status(401).json({error:'Unauthorized'});
+ let db;try{db=database()}catch(err){return res.status(503).json({error:err.message})}
+ try{
+  if(req.method==='GET'){
+   const id=req.query?.id;
+   if(id!==undefined){if(!uuid(id))return res.status(400).json({error:'Invalid task ID'});const rows=await db(qid(id));return res.json({tasks:rows});}
+   return res.json({tasks:await db('?order=created_at.desc&limit=200'),background:configuration()});
+  }
+  if(req.method!=='POST')return res.status(405).json({error:'POST required'});
+  let b;try{b=typeof req.body==='string'?JSON.parse(req.body):req.body||{}}catch{return res.status(400).json({error:'Invalid JSON'})}
+  if(b.action==='create'||b.action==='create-background'){
+   if(!scopes.includes(b.scope)||!agents.includes(b.agent)||typeof b.text!=='string'||!b.text.trim()||b.text.length>8000)return res.status(400).json({error:'Invalid assignment. Use up to 8,000 characters and a supported business.'});
+   const background=b.action==='create-background';
+   if(background&&!configuration().configured)return res.status(503).json({error:'Background worker is not configured: '+configuration().missing.join(', ')});
+   if(background&&!uuid(b.id))return res.status(400).json({error:'Invalid background request ID'});
+   const body={scope:b.scope,agent:b.agent,body:b.text,priority:['low','normal','high','urgent'].includes(b.priority)?b.priority:'normal',due_at:b.due_at||null};
+   if(background){Object.assign(body,{id:b.id,status:'approved',result:{background:queuedMarker(b.agent,b.autoAssign)}});const rows=await db('','POST',body,'resolution=ignore-duplicates,return=representation');if(rows.length)return res.json({task:rows[0]});
+    const existing=(await db(qid(b.id)))[0];if(existing&&marker(existing)&&existing.body===b.text&&existing.scope===b.scope&&marker(existing).requestedAgent===b.agent)return res.json({task:existing});
+    return res.status(409).json({error:'Background request ID already belongs to a different assignment'});
+   }
+   return res.json({task:(await db('','POST',body))[0]});
+  }
+  if(!uuid(b.id))return res.status(400).json({error:'Invalid task ID'});
+  const row=(await db(qid(b.id)))[0];if(!row)return res.status(404).json({error:'Assignment not found'});
+  const m=marker(row);
+  if(b.action==='queue-background'){
+   if(!configuration().configured)return res.status(503).json({error:'Background worker is not configured: '+configuration().missing.join(', ')});
+   if(row.status==='approved'&&m?.state==='queued')return res.json({task:row});
+   if(!['pending','approved','failed'].includes(row.status))return res.status(409).json({error:'Task cannot be background-queued in its current status'});
+   const result={...(row.result||{}),background:queuedMarker(row.agent,m?.autoAssign||false,m)};
+   const saved=(await db(lease(row),'PATCH',{status:'approved',result,updated_at:now()}))[0];
+   return saved?res.json({task:saved}):res.status(409).json({error:'Task changed; refresh and try again'});
+  }
+  if(b.action==='cancel-background'){
+   if(row.status!=='approved'||m?.state!=='queued')return res.status(409).json({error:'Only a waiting background job can be cancelled'});
+   const saved=(await db(lease(row),'PATCH',{result:{...(row.result||{}),background:{...m,state:'cancelled',finishedAt:now()}},updated_at:now()}))[0];
+   return saved?res.json({task:saved}):res.status(409).json({error:'Task already started or changed; refresh'});
+  }
+  const transitions={approve:['pending','approved'],reject:['pending','rejected'],accept:['review','complete'],return:['review','approved'],retry:['failed','approved']};
+  if(transitions[b.action]){
+   const [from,to]=transitions[b.action];if(row.status!==from)return res.status(409).json({error:'Task status changed'});
+   const saved=(await db(lease(row),'PATCH',{status:to,updated_at:now()}))[0];return saved?res.json({task:saved}):res.status(409).json({error:'Task status changed'});
+  }
+  if(b.action==='recover'){
+   if(row.status!=='running'||Date.now()-Date.parse(row.updated_at)<=240000)return res.status(409).json({error:'Run is not stalled or status changed'});
+   const saved=await recover(db,row);return saved?res.json({task:saved}):res.status(409).json({error:'Task status changed'});
+  }
+  const runFrom={run:'approved','approve-run':'pending','retry-run':'failed'}[b.action];
+  if(!runFrom)return res.status(400).json({error:'Unknown action'});
+  if(row.status!==runFrom||m?.state==='queued')return res.status(409).json({error:'Task status changed or background-queued; refresh before running'});
+  const t=await claim(db,row,false);if(!t)return res.status(409).json({error:'Task already claimed'});
+  const out=await execute(db,t,{headers:req.headers});
+  return out.ok?res.json({task:out.task}):res.status(out.status).json({error:out.error});
+ }catch(err){return res.status(502).json({error:String(err.message).startsWith('Cloud tasks HTTP')?err.message:'Cloud task request failed; refresh before retrying'});}
 };
