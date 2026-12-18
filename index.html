@@ -879,8 +879,21 @@ header .brand-talk{margin:0;padding:0;min-height:0;border:0;background:transpare
 @media(max-width:390px){#view .agent-grid{grid-template-columns:1fr}.agent-square{max-width:235px;width:100%;justify-self:center}}
 @media(prefers-reduced-motion:reduce){.chief-talk,.agent-square .agent-talk{transition:none}}
 
-</style></head><body><header><button type="button" class="brand-talk" onclick="if(hasAccess())openAgentChat(0,true);else setAccess()" aria-label="Speak to COLETO" title="Speak to COLETO"><img class="hudmark brand-logo" src="/assets/coleto-logo.webp" width="44" height="44" alt="" aria-hidden="true"></button><span class="brand-wordmark">COLETO</span> <small style="font-size:11px;letter-spacing:2px">EXECUTIVE OS</small><span class="hudstatus">LOCKED</span><button id="syncIndicator" onclick="go('Cloud Sync')" hidden>Sync off</button><button id="sessionExit" onclick="signOut()" hidden>Sign out</button></header><main><aside id="nav"></aside><section id="view"></section></main><div class="hudfooter">COLETO // EXECUTIVE OPERATIONS</div><script>
-const roles=['COLETO — Chief of Staff','SARAH — Executive Assistant','AVA — Marketing','BOBBY — Analytics','ATLAS — Contracts','HUNTER — Sales','SCOUT — Intelligence','PENNY — Finance','MILES — Operations','NEXUS — Technology'];const modules=['Daily briefing','Email center','Calendar','Documents','Contract radar','Sales intelligence','Marketing','Financial overview','Project management','Task center'];let tasks=JSON.parse(localStorage.getItem('jarvis-tasks')||'[]'),settings=JSON.parse(localStorage.getItem('jarvis-settings')||'{}');let page='Overview';let reports=JSON.parse(localStorage.getItem('coleto-reports')||'[]');const moduleRoles=[0,1,1,1,4,5,2,7,8,0];const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){localStorage.setItem('jarvis-tasks',JSON.stringify(tasks));localStorage.setItem('jarvis-settings',JSON.stringify(settings));localStorage.setItem('coleto-reports',JSON.stringify(reports));syncQueue()}function render(){if(!hasAccess()){renderLocked();return;}if(voiceRecognition)stopDictation();auditAssignments();renderDeckNav();let v=document.getElementById('view');if(!isPortfolio()&&sharedPages.includes(page)){sharedPage(v);return;}if(isReportPage()){renderModule(v);return;}if(page==='Govt Contract Scraper'){renderContractScraper(v);return;}if(page==='Cloud Tasks'||page==='Approvals'){renderCloud(v);return;}if(page==='Executive Chat'){renderChat(v);return;}if(page==='Operations Monitor'){renderMonitor(v);return;}if(page==='Business Workspaces'){renderWorkspace(v);return;}if(page==='Intelligence Map'){renderIntelligenceMap(v);return;}if(page==='Cloud Sync'){renderSync(v);return;}if(page==='Executive CRM'){renderCRM(v);return;}if(page==='Integrations'){renderGoogle(v);return;}if(page==='Overview'){renderDeck(v);}else if(page==='Agents'){renderAgentDeck(v);}else if(page==='Tasks'){v.innerHTML='<h2>Task history</h2><div class="panel"><h3>Background execution</h3><p id="backgroundInfo" role="status">'+e(backgroundInfo())+'</p><button class="primary" onclick="queueBackgroundBatch()" '+(bgBusy||aiBusy||!companyRows(tasks).some(t=>localTaskState(t)==='queued')?'disabled':'')+'>Run queued tasks in background ('+companyRows(tasks).filter(t=>localTaskState(t)==='queued').length+')</button> <button onclick="refreshBackground(true)">Refresh cloud progress</button> <button onclick="go(\'Cloud Tasks\')">Cloud tasks</button></div><button onclick="runQueued()" '+(aiBusy||!companyRows(tasks).some(t=>localTaskState(t)==='queued')?'disabled':'')+'>Run queued tasks in this tab ('+companyRows(tasks).filter(t=>localTaskState(t)==='queued').length+')</button> <button onclick="runAudit()">Review local routing</button> <button onclick="aiAudit()" '+(aiBusy?'disabled':'')+'>AI review workspace tasks</button> <button onclick="setAccess()">Connect AI</button><p role="status" aria-live="polite" id="localRunStatus">'+e(visibleRunMessage()||'Queued tasks are not running. Select Run AI or Run queued tasks to start.')+'</p><p><small>Runs may take up to 3 minutes each. Reports are saved when execution succeeds. Manual overrides are preserved.</small></p>'+companyEntries(tasks).map(({x:t,i})=>'<div class="panel"><small>'+e(t.role)+' / '+e(t.scope)+'</small><pre>'+e(t.text)+'</pre>'+assignmentControls(t,i)+'<button onclick="remove('+i+')">Remove</button></div>').join('')}else if(page==='Customize'){v.innerHTML='<h2>Customize COLETO</h2><div class="panel"><label>Dashboard greeting</label><textarea id="greeting">'+e(settings.greeting||'')+'</textarea><button onclick="settings.greeting=document.getElementById(\'greeting\').value;save();go(\'Overview\')">Save greeting</button><h2>Interface change request</h2><textarea id="change" placeholder="Describe desired changes"></textarea><button onclick="requestChange()">Save change request</button><p><small>Requests are stored locally for review; automatic code changes are not enabled.</small></p></div>'}else if(page==='Routines'){v.innerHTML='<h2>Autonomous routines</h2><div class="panel"><p>'+(isPortfolio()?'Daily public research: contract radar, sales intelligence and executive briefing.':'Run research in the background exclusively for '+e(activeWorkspace)+'. Existing automatic schedules are portfolio-wide; company-specific runs appear in Cloud Tasks and Reports.')+'</p><div class="grid"><div class="panel"><h3>ATLAS</h3><p>Contract radar</p><button onclick="runRoutine(\'contracts\')">Run Now</button></div><div class="panel"><h3>HUNTER</h3><p>Sales intelligence</p><button onclick="runRoutine(\'sales\')">Run Now</button></div><div class="panel"><h3>COLETO</h3><p>Executive briefing</p><button onclick="runRoutine(\'briefing\')">Run Now</button></div></div><div id="routineActivity"></div><button onclick="syncRoutineReports()">'+(isPortfolio()?'Sync scheduled reports':'Sync company reports')+'</button><p id="scheduleStatus">Select Sync to retrieve completed reports.</p></div>'}else{v.innerHTML='<h2>'+page+'</h2><div class="panel">Not connected. Server-side integrations and scheduled execution require configuration.</div>'}}/* Report library — local and cloud reports use the existing collections. */
+
+/* Hold, speak, release; mouse, touch, stylus and keyboard. */
+[data-hold-talk]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+[data-hold-talk] img{pointer-events:none;-webkit-user-drag:none}
+[data-hold-talk].is-holding{border-color:#e3b95d!important;background:#3c3325!important;box-shadow:inset 0 0 0 2px #c6a053,0 0 18px #d3ac4840!important}
+[data-hold-talk].is-holding .voice-pulse{background:#f7d98c;box-shadow:0 0 8px #ffdc82;animation:hold-pulse 1.3s ease-in-out infinite}
+@keyframes hold-pulse{50%{opacity:.45}}
+.hold-talk-notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:1200;max-width:calc(100% - 28px);width:max-content;padding:12px 18px;background:#26313c;color:#f0e2c2;border:1px solid #ae8e50;border-radius:10px;box-shadow:0 8px 30px #0008;font-size:14px;font-weight:650;line-height:1.45;pointer-events:none;overflow-wrap:anywhere}
+.hold-talk-notice[hidden]{display:none}
+#view .chat-hold-talk{min-width:155px;padding:10px 14px;background:var(--ui-field);border-color:#806b43;color:#e8cb8e;font-weight:700}
+#view .agent-talk .ptt-label{font-size:11px}
+@media(prefers-reduced-motion:reduce){[data-hold-talk].is-holding .voice-pulse{animation:none}}
+
+</style></head><body><header><button type="button" class="brand-talk" data-hold-talk="0" aria-pressed="false" onpointerdown="beginHoldTalk(event,0)" onpointerup="releaseHoldTalk(event)" onpointercancel="cancelHoldEvent(event)" onlostpointercapture="cancelHoldEvent(event)" onkeydown="keyHoldTalk(event,0)" onkeyup="releaseHoldKey(event)" onblur="blurHoldTalk(event)" oncontextmenu="event.preventDefault()" onclick="holdTalkClick(event,0)" aria-label="Hold to talk to COLETO" title="Hold to talk to COLETO"><img class="hudmark brand-logo" src="/assets/coleto-logo.webp" width="44" height="44" alt="" aria-hidden="true"></button><span class="brand-wordmark">COLETO</span> <small style="font-size:11px;letter-spacing:2px">EXECUTIVE OS</small><span class="hudstatus">LOCKED</span><button id="syncIndicator" onclick="go('Cloud Sync')" hidden>Sync off</button><button id="sessionExit" onclick="signOut()" hidden>Sign out</button></header><div id="holdTalkNotice" class="hold-talk-notice" role="status" aria-live="polite" hidden></div><main><aside id="nav"></aside><section id="view"></section></main><div class="hudfooter">COLETO // EXECUTIVE OPERATIONS</div><script>
+const roles=['COLETO — Chief of Staff','SARAH — Executive Assistant','AVA — Marketing','BOBBY — Analytics','ATLAS — Contracts','HUNTER — Sales','SCOUT — Intelligence','PENNY — Finance','MILES — Operations','NEXUS — Technology'];const modules=['Daily briefing','Email center','Calendar','Documents','Contract radar','Sales intelligence','Marketing','Financial overview','Project management','Task center'];let tasks=JSON.parse(localStorage.getItem('jarvis-tasks')||'[]'),settings=JSON.parse(localStorage.getItem('jarvis-settings')||'{}');let page='Overview';let reports=JSON.parse(localStorage.getItem('coleto-reports')||'[]');const moduleRoles=[0,1,1,1,4,5,2,7,8,0];const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){localStorage.setItem('jarvis-tasks',JSON.stringify(tasks));localStorage.setItem('jarvis-settings',JSON.stringify(settings));localStorage.setItem('coleto-reports',JSON.stringify(reports));syncQueue()}function render(){if(holdTalk)cancelHoldTalk();if(!hasAccess()){renderLocked();return;}if(voiceRecognition)stopDictation();auditAssignments();renderDeckNav();let v=document.getElementById('view');if(!isPortfolio()&&sharedPages.includes(page)){sharedPage(v);return;}if(isReportPage()){renderModule(v);return;}if(page==='Govt Contract Scraper'){renderContractScraper(v);return;}if(page==='Cloud Tasks'||page==='Approvals'){renderCloud(v);return;}if(page==='Executive Chat'){renderChat(v);return;}if(page==='Operations Monitor'){renderMonitor(v);return;}if(page==='Business Workspaces'){renderWorkspace(v);return;}if(page==='Intelligence Map'){renderIntelligenceMap(v);return;}if(page==='Cloud Sync'){renderSync(v);return;}if(page==='Executive CRM'){renderCRM(v);return;}if(page==='Integrations'){renderGoogle(v);return;}if(page==='Overview'){renderDeck(v);}else if(page==='Agents'){renderAgentDeck(v);}else if(page==='Tasks'){v.innerHTML='<h2>Task history</h2><div class="panel"><h3>Background execution</h3><p id="backgroundInfo" role="status">'+e(backgroundInfo())+'</p><button class="primary" onclick="queueBackgroundBatch()" '+(bgBusy||aiBusy||!companyRows(tasks).some(t=>localTaskState(t)==='queued')?'disabled':'')+'>Run queued tasks in background ('+companyRows(tasks).filter(t=>localTaskState(t)==='queued').length+')</button> <button onclick="refreshBackground(true)">Refresh cloud progress</button> <button onclick="go(\'Cloud Tasks\')">Cloud tasks</button></div><button onclick="runQueued()" '+(aiBusy||!companyRows(tasks).some(t=>localTaskState(t)==='queued')?'disabled':'')+'>Run queued tasks in this tab ('+companyRows(tasks).filter(t=>localTaskState(t)==='queued').length+')</button> <button onclick="runAudit()">Review local routing</button> <button onclick="aiAudit()" '+(aiBusy?'disabled':'')+'>AI review workspace tasks</button> <button onclick="setAccess()">Connect AI</button><p role="status" aria-live="polite" id="localRunStatus">'+e(visibleRunMessage()||'Queued tasks are not running. Select Run AI or Run queued tasks to start.')+'</p><p><small>Runs may take up to 3 minutes each. Reports are saved when execution succeeds. Manual overrides are preserved.</small></p>'+companyEntries(tasks).map(({x:t,i})=>'<div class="panel"><small>'+e(t.role)+' / '+e(t.scope)+'</small><pre>'+e(t.text)+'</pre>'+assignmentControls(t,i)+'<button onclick="remove('+i+')">Remove</button></div>').join('')}else if(page==='Customize'){v.innerHTML='<h2>Customize COLETO</h2><div class="panel"><label>Dashboard greeting</label><textarea id="greeting">'+e(settings.greeting||'')+'</textarea><button onclick="settings.greeting=document.getElementById(\'greeting\').value;save();go(\'Overview\')">Save greeting</button><h2>Interface change request</h2><textarea id="change" placeholder="Describe desired changes"></textarea><button onclick="requestChange()">Save change request</button><p><small>Requests are stored locally for review; automatic code changes are not enabled.</small></p></div>'}else if(page==='Routines'){v.innerHTML='<h2>Autonomous routines</h2><div class="panel"><p>'+(isPortfolio()?'Daily public research: contract radar, sales intelligence and executive briefing.':'Run research in the background exclusively for '+e(activeWorkspace)+'. Existing automatic schedules are portfolio-wide; company-specific runs appear in Cloud Tasks and Reports.')+'</p><div class="grid"><div class="panel"><h3>ATLAS</h3><p>Contract radar</p><button onclick="runRoutine(\'contracts\')">Run Now</button></div><div class="panel"><h3>HUNTER</h3><p>Sales intelligence</p><button onclick="runRoutine(\'sales\')">Run Now</button></div><div class="panel"><h3>COLETO</h3><p>Executive briefing</p><button onclick="runRoutine(\'briefing\')">Run Now</button></div></div><div id="routineActivity"></div><button onclick="syncRoutineReports()">'+(isPortfolio()?'Sync scheduled reports':'Sync company reports')+'</button><p id="scheduleStatus">Select Sync to retrieve completed reports.</p></div>'}else{v.innerHTML='<h2>'+page+'</h2><div class="panel">Not connected. Server-side integrations and scheduled execution require configuration.</div>'}}/* Report library — local and cloud reports use the existing collections. */
 const reportLibraryViews=new Map();
 let reportSyncBusy=false,reportSyncMessage='';
 function isReportPage(p=page){return p==='All reports'||modules.includes(p)}
@@ -1046,12 +1059,9 @@ function selectChatAgent(agent,voice=false){
  if(chatAgent!==agent){chatAgent=agent;chatAgentEpoch++;chatLoadEpoch++;chatRows=[];chatSuggestions=[];chatBusy=false;chatStatus='Loading '+agent+' history…'}
  chatVoiceMode=!!voice;
  go('Executive Chat');
- if(voice&&hasAccess()&&!chatBusy){
-  const input=document.getElementById('chatInput');input?.focus?.();input?.scrollIntoView?.({block:'center'});
-  toggleDictation('chatInput');
- }
+
 }
-function openAgentChat(index,voice=true){if(!Number.isInteger(index)||index<0||index>=roles.length)return;selectChatAgent(agentName(roles[index]),voice)}
+function openAgentChat(index,voice=false){if(!Number.isInteger(index)||index<0||index>=roles.length)return;selectChatAgent(agentName(roles[index]),voice)}
 async function chatAPI(body,scope=chatScope,agent=chatAgent){if(!hasAccess())await setAccess();if(!hasAccess())throw Error('Access token required');const r=await apiFetch('/api/chat'+(body?'':'?scope='+encodeURIComponent(scope)+'&agent='+encodeURIComponent(agent)),{method:body?'POST':'GET',headers:authHeaders({'Content-Type':'application/json'}),...(body?{body:JSON.stringify({...body,scope,agent})}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||'Cloud chat unavailable');return d}
 function chatContext(){return {scope:chatScope,agent:chatAgent,epoch:companyEpoch,agentEpoch:chatAgentEpoch,generation:authGeneration}}
 function sameChatContext(c){return c.epoch===companyEpoch&&c.agentEpoch===chatAgentEpoch&&c.generation===authGeneration&&c.scope===chatScope&&c.agent===chatAgent}
@@ -1182,7 +1192,7 @@ const deckIcons=['◈','▦','♙','◎','⊕','⌁','▤','✓','◉','✧','�
 const moduleIcons=['◉','✉','▦','▧','◎','↗','✦','$','▱','✓'];
 function renderDeckNav(){const nav=document.getElementById('nav');nav.innerHTML=companyStrip()+deckPages.map((x,i)=>(sharedPages.includes(x)?'':'<button class="'+(page===x?'active':'')+'" '+(page===x?'aria-current="page"':'')+' onclick="go(deckPages['+i+'])"><span class="navicon" aria-hidden="true">'+deckIcons[i]+'</span>'+x+'</button>')).join('')+'<div class="navlabel">REPORTS</div><button class="'+(page==='All reports'?'active':'')+'" '+(page==='All reports'?'aria-current="page"':'')+' onclick="go(\'All reports\')"><span class="navicon" aria-hidden="true">▤</span>All reports<small>'+companyRows(reports).length+'</small></button>'+modules.map((x,i)=>'<button class="'+(page===x?'active':'')+'" '+(page===x?'aria-current="page"':'')+' onclick="go(modules['+i+'])"><span class="navicon" aria-hidden="true">'+moduleIcons[i]+'</span>'+e(x)+'<small>'+companyRows(reports).filter(r=>r.module===x).length+'</small></button>').join('')+(isPortfolio()?'<div class="navlabel">SHARED SYSTEM SETTINGS</div>'+sharedPages.map(x=>'<button class="'+(page===x?'active':'')+'" onclick="go(\''+x+'\')">'+e(x)+'</button>').join(''):'')}
 const agentDestinations=['Executive Chat','Email center','Marketing','Marketing','Govt Contract Scraper','Sales intelligence','Sales intelligence','Financial overview','Project management','Project management'];
-function agentTiles(omitChief=false){return roles.map((role,i)=>{if(omitChief&&i===0)return '';const [name,duty]=role.split(' — '),count=companyRows(tasks).filter(t=>t.role===role).length;return '<article class="agent-square"><button type="button" class="agent-tile agent-talk" onclick="openAgentChat('+i+',true)" aria-label="Speak to '+e(name)+', '+e(duty)+'"><span class="agent-glyph" aria-hidden="true">'+(i===0?'<img src="/assets/coleto-logo.webp" width="48" height="48" alt="">':e(name[0]))+'</span><strong>'+e(name)+'</strong><small>'+e(duty)+'</small><span class="agent-voice-label"><span class="voice-pulse" aria-hidden="true"></span> Speak</span></button><div class="agent-square-footer"><small>'+count+' '+(count===1?'task':'tasks')+'</small><button onclick="'+(i===0?'openAgentChat(0,false)':'go(agentDestinations['+i+'])')+'" title="Open '+e(agentDestinations[i])+'">Tools</button></div></article>'}).join('')}
+function agentTiles(omitChief=false){return roles.map((role,i)=>{if(omitChief&&i===0)return '';const [name,duty]=role.split(' — '),count=companyRows(tasks).filter(t=>t.role===role).length;return '<article class="agent-square"><button type="button" class="agent-tile agent-talk"'+holdTalkAttributes(i)+' aria-label="Hold to talk to '+e(name)+', '+e(duty)+'"><span class="agent-glyph" aria-hidden="true">'+(i===0?'<img src="/assets/coleto-logo.webp" width="48" height="48" alt="">':e(name[0]))+'</span><strong>'+e(name)+'</strong><small>'+e(duty)+'</small><span class="agent-voice-label"><span class="voice-pulse" aria-hidden="true"></span><span class="ptt-label">Hold to talk</span></span></button><div class="agent-square-footer"><small>'+count+' '+(count===1?'task':'tasks')+'</small><button onclick="'+(i===0?'openAgentChat(0,false)':'go(agentDestinations['+i+'])')+'" title="Open '+e(agentDestinations[i])+'">Tools</button></div></article>'}).join('')}
 function renderAgentDeck(v){v.innerHTML='<div class="deck-heading"><div><div class="deck-eyebrow">Agent directory</div><h1>Intelligence network</h1><p>Assigned local task counts by specialist.</p></div><button onclick="go(\'Tasks\')">Task history</button></div><div class="panel"><div class="agent-grid">'+agentTiles()+'</div></div>'}
 function renderDeck(v){
 const activePursuits=companyRows(pursuits).filter(x=>!['Won','Lost'].includes(x.stage)).length;
@@ -1192,7 +1202,7 @@ const metrics=[['Local assignments',companyRows(tasks).length,'Tasks','On this b
 const metricHtml=metrics.map(([label,value,dest,desc])=>'<button class="metric" onclick="go(\''+dest+'\')"><strong'+(dest==='Approvals'?' id="companyApprovalCount"':dest==='All reports'?' id="companyReportCount"':dest==='Tasks'?' id="companyTaskCount"':'')+'>'+e(value)+'</strong><span>'+e(label)+'</span><small>'+e(desc)+'</small></button>').join('');
 const recent=companyRows(reports).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,4);
 const localRows=recent.length?recent.map(r=>'<button class="intelligence-row" onclick="openReportByIndex('+reports.indexOf(r)+')"><span class="agent-glyph" aria-hidden="true">▧</span><div><strong>'+e(r.title||r.module)+'</strong><small>'+e(r.module)+' · '+e(r.source||'Saved')+'</small></div><span class="count">↗</span></button>').join(''):'<p><small>No reports saved in this browser. Synchronize scheduled reports to retrieve cloud intelligence.</small></p>';
-v.innerHTML='<div class="chief-center"><div class="panel core-panel overview-chief"><div class="chief-title"><h2>COLETO</h2><small>Executive Chief of Staff</small></div><button class="chief-talk" type="button" onclick="openAgentChat(0,true)" aria-label="Speak to COLETO, executive chief of staff"><img src="/assets/coleto-logo.webp" width="128" height="128" alt=""><span class="chief-voice-label"><span class="voice-pulse" aria-hidden="true"></span> Speak to COLETO</span></button><small>'+roles.length+' specialist roles · '+e(activeWorkspace)+'</small></div><div class="chief-shortcuts"><button class="primary" onclick="openAgentChat(0,false)">Executive chat</button><button onclick="go(\'Operations Monitor\')">Operations monitor</button><button onclick="go(\'Govt Contract Scraper\')">Contract intelligence</button></div></div>'+companyPicker()+legacyPanel()+'<div class="deck-heading"><div><div class="deck-eyebrow">Executive operations</div><h1>'+e(isPortfolio()?(settings.greeting||'Executive command center'):activeWorkspace)+'</h1><p>Command, delegate, and monitor '+e(activeWorkspace)+'.</p></div><div class="deck-date">'+e(new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric',year:'numeric'}).format(new Date()))+'</div></div>'+
+v.innerHTML='<div class="chief-center"><div class="panel core-panel overview-chief"><div class="chief-title"><h2>COLETO</h2><small>Executive Chief of Staff</small></div><button class="chief-talk" type="button"'+holdTalkAttributes(0)+' aria-label="Hold to talk to COLETO, executive chief of staff"><img src="/assets/coleto-logo.webp" width="128" height="128" alt=""><span class="chief-voice-label"><span class="voice-pulse" aria-hidden="true"></span><span class="ptt-label">Hold to talk</span></span></button><small>'+roles.length+' specialist roles · '+e(activeWorkspace)+'</small></div><div class="chief-shortcuts"><button class="primary" onclick="openAgentChat(0,false)">Executive chat</button><button onclick="go(\'Operations Monitor\')">Operations monitor</button><button onclick="go(\'Govt Contract Scraper\')">Contract intelligence</button></div></div>'+companyPicker()+legacyPanel()+'<div class="deck-heading"><div><div class="deck-eyebrow">Executive operations</div><h1>'+e(isPortfolio()?(settings.greeting||'Executive command center'):activeWorkspace)+'</h1><p>Command, delegate, and monitor '+e(activeWorkspace)+'.</p></div><div class="deck-date">'+e(new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric',year:'numeric'}).format(new Date()))+'</div></div>'+
 '<div class="deck-metrics">'+metricHtml+'</div>'+
 '<div class="panel specialist-network"><div class="panel-heading"><h2>Agent network</h2><button onclick="go(\'Agents\')">Directory</button></div><div class="agent-grid">'+agentTiles(true)+'</div></div>'+ 
 '<div class="deck-main deck-terminal-only">'+ 
@@ -1202,13 +1212,136 @@ v.innerHTML='<div class="chief-center"><div class="panel core-panel overview-chi
 }
 
 
+/* Push to talk. A real press starts capture; a release finalizes it exactly once.
+   No API request is made while held, after cancellation, or for empty speech. */
+let holdTalk=null,holdNoticeTimer=null,holdIgnoreClickUntil=0;
+function holdTalkAttributes(index){
+ return ' data-hold-talk="'+index+'" aria-pressed="false" onpointerdown="beginHoldTalk(event,'+index+')" onpointerup="releaseHoldTalk(event)" onpointercancel="cancelHoldEvent(event)" onlostpointercapture="cancelHoldEvent(event)" onkeydown="keyHoldTalk(event,'+index+')" onkeyup="releaseHoldKey(event)" onblur="blurHoldTalk(event)" oncontextmenu="event.preventDefault()" onclick="holdTalkClick(event,'+index+')"';
+}
+function holdTalkNotice(message,linger=false){
+ clearTimeout(holdNoticeTimer);const el=document.getElementById('holdTalkNotice');if(!el)return;
+ el.textContent=message;el.hidden=!message;
+ if(message&&linger)holdNoticeTimer=setTimeout(()=>{el.hidden=true;el.textContent=''},6500);
+}
+function holdTalkUI(h,on,message,shortLabel){
+ h.button?.setAttribute?.('aria-pressed',String(on));
+ h.button?.classList?.toggle('is-holding',on);
+ const label=h.button?.querySelector?.('.ptt-label');if(label)label.textContent=shortLabel||(on?'Release to send':'Hold to talk');
+ if(message)holdTalkNotice(message,!on);
+}
+function holdTalkValid(h){
+ return hasAccess()&&h.generation===authGeneration&&h.companyEpoch===companyEpoch&&h.scope===activeWorkspace&&h.sourcePage===page&&h.agentEpoch===chatAgentEpoch;
+}
+function clearHoldTalk(h){
+ if(holdTalk!==h)return false;holdTalk=null;clearTimeout(h.timer);clearTimeout(h.limit);
+ holdTalkUI(h,false,'');
+ return true;
+}
+function cancelHoldTalk(message='Recording cancelled. Nothing was sent.'){
+ const h=holdTalk;if(!h)return;
+ if(!clearHoldTalk(h))return;
+ holdIgnoreClickUntil=Date.now()+1000;
+ try{h.recognition?.abort()}catch{}
+ holdTalkNotice(message,true);
+}
+function cancelHoldEvent(event){
+ const h=holdTalk;if(h&&!h.released&&h.pointerId!==null&&event.pointerId===h.pointerId)cancelHoldTalk();
+}
+function blurHoldTalk(event){const h=holdTalk;if(h&&!h.released&&h.key&&h.button===event.currentTarget)cancelHoldTalk()}
+function beginHoldTalk(event,index,key=null){
+ if(!key&&(event.button!==0||event.isPrimary===false))return;
+ if(index!==-1&&(!Number.isInteger(index)||index<0||index>=roles.length))return;
+ if(!hasAccess())return;
+ event.preventDefault?.();
+ holdIgnoreClickUntil=Date.now()+1000;
+ if(holdTalk)return;
+ if(chatBusy){holdTalkNotice('Wait for the current agent response before speaking again.',true);return}
+ if(page==='Executive Chat'&&document.getElementById('chatInput')?.value.trim()){
+  holdTalkNotice('Send or clear your typed draft before holding to talk.',true);return;
+ }
+ const agent=index===-1?chatAgent:agentName(roles[index]);
+ stopDictation();stopSpeech();
+ const button=event.currentTarget;
+ const h={agent,scope:activeWorkspace,generation:authGeneration,companyEpoch,agentEpoch:chatAgentEpoch,sourcePage:page,button,key,pointerId:key?null:event.pointerId,recognition:null,released:false,ended:false,started:false,final:'',interim:'',error:'',timer:null,limit:null};
+ holdTalk=h;
+ if(h.pointerId!==null){try{button.setPointerCapture(h.pointerId)}catch{}}
+ if(!voiceSupported()){
+  h.error='Microphone speech recognition is unavailable in this browser. Use typed chat or device dictation.';
+  h.ended=true;holdTalkUI(h,true,h.error,'Release for chat');return;
+ }
+ try{
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const r=new Recognition();h.recognition=r;r.lang=navigator.language||'en-US';r.continuous=true;r.interimResults=true;
+  r.onstart=()=>{if(holdTalk!==h)return;h.started=true;if(h.released){try{r.stop()}catch{};return}holdTalkUI(h,true,'Listening to '+h.agent+'… release to send.','Listening…')};
+  r.onresult=ev=>{if(holdTalk!==h)return;let final='',interim='';for(let i=0;i<ev.results.length;i++){const result=ev.results[i];if(result.isFinal)final+=result[0].transcript+' ';else interim+=result[0].transcript+' '}
+   h.final=final.trim();h.interim=interim.trim();
+   if(!h.released&&!h.ended)holdTalkNotice('Listening to '+h.agent+'…'+(h.final||h.interim?' '+[h.final,h.interim].filter(Boolean).join(' ').slice(-140):'')+' Release to send.');
+  };
+  r.onerror=ev=>{if(holdTalk!==h)return;h.error=ev.error==='not-allowed'||ev.error==='service-not-allowed'?'Microphone permission was not granted. Allow access in your browser and hold again, or type your message.':ev.error==='no-speech'?'No speech detected. Hold the button and speak again.':'Voice recognition unavailable ('+String(ev.error||'unknown')+'). Try again or type your message.';holdTalkNotice(h.error,!h.released)};
+  r.onend=()=>{if(holdTalk!==h)return;h.ended=true;if(h.released)finishHoldTalk(h);else holdTalkUI(h,true,h.error||(h.final?'Speech captured. Release to send.':'Release and try again.'),h.final&&!h.error?'Release to send':'Release')};
+  holdTalkUI(h,true,'Starting microphone for '+agent+'… keep holding.','Starting…');
+  r.start();
+  h.limit=setTimeout(()=>{if(holdTalk===h&&!h.released)cancelHoldTalk('Recording reached its 60-second limit. Hold again to send a new command.')},60000);
+ }catch{h.ended=true;h.error='Microphone could not start. Try again or type your message.';holdTalkUI(h,true,h.error,'Release')}
+}
+function keyHoldTalk(event,index){
+ if(!hasAccess())return;
+ if(event.key==='Escape'){if(holdTalk)cancelHoldTalk();return}
+ if(event.key!==' '&&event.key!=='Enter')return;event.preventDefault?.();if(!event.repeat)beginHoldTalk(event,index,event.key);
+}
+function releaseHoldKey(event){if(holdTalk?.key===event.key){event.preventDefault?.();releaseHoldTalk(event,true)}}
+function releaseHoldTalk(event,fromKey=false){
+ const h=holdTalk;if(!h||h.released)return;
+ if(fromKey?h.key!==event.key:h.pointerId===null||h.pointerId!==event.pointerId)return;
+ event.preventDefault?.();h.released=true;holdIgnoreClickUntil=Date.now()+1000;
+ clearTimeout(h.limit);
+ if(!holdTalkValid(h)){cancelHoldTalk();return}
+ holdTalkUI(h,false,'Finishing speech for '+h.agent+'…','Sending…');
+ // The microphone may have stopped early (e.g. permission denied). In all
+ // cases wait for the physical release before submitting/correcting anything.
+ if(h.ended||!h.recognition){finishHoldTalk(h);return}
+ h.timer=setTimeout(()=>{if(holdTalk===h){h.error='Speech recognition did not finish. Review any captured words in chat before sending.';finishHoldTalk(h)}},8000);
+ try{h.recognition.stop()}catch{h.error='Speech recognition could not finish. Review any captured words in chat before sending.';finishHoldTalk(h)}
+}
+function finishHoldTalk(h){
+ if(holdTalk!==h||!h.released)return;
+ const valid=holdTalkValid(h),words=[h.final,h.interim].filter(Boolean).join(' ').trim();
+ if(!clearHoldTalk(h))return;
+ if(!h.ended)try{h.recognition?.abort()}catch{}
+ if(!valid)return;
+ if(h.error||h.interim||!h.final){
+  // Never auto-send incomplete, errored, or empty recognition.
+  const message=h.error||(words?'Speech was not fully finalized. Review the draft before sending.':'No speech captured. Hold the button and speak again.');
+  holdTalkNotice(message,true);
+  if(words||!voiceSupported()||h.error&&h.error.includes('permission')){selectChatAgent(h.agent,false);const field=document.getElementById('chatInput');if(field)field.value=words;chatStatus=message;paintChatHistory()}
+  return;
+ }
+ holdTalkNotice('');
+ selectChatAgent(h.agent,true);
+ const field=document.getElementById('chatInput');if(field){field.value=h.final;sendChat(false)}
+}
+function holdTalkClick(event,index){
+ // A click synthesized from a press/release has no further action. Keyboard
+ // and assistive-technology activation may still open ordinary typed chat.
+ if(!hasAccess()){setAccess();return}
+ if(holdTalk||Date.now()<holdIgnoreClickUntil||event.detail!==0)return;
+ if(index!==-1)openAgentChat(index,false);
+ else document.getElementById('chatInput')?.focus?.();
+}
+window.addEventListener?.('pointerup',event=>releaseHoldTalk(event));
+window.addEventListener?.('pointercancel',event=>cancelHoldEvent(event));
+window.addEventListener?.('keyup',event=>releaseHoldKey(event));
+window.addEventListener?.('keydown',event=>{if(event.key==='Escape'&&holdTalk)cancelHoldTalk()});
+window.addEventListener?.('blur',()=>{if(holdTalk&&!holdTalk.released)cancelHoldTalk('Recording interrupted. Hold again when the window is active.')});
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&holdTalk)cancelHoldTalk()});
+
 /* Browser voice interface: explicit mic activation, no automatic submission. */
 let voiceRecognition=null,voiceTarget=null,voiceStatusText='',voiceListening=false;
 function voiceSupported(){return typeof window!=='undefined'&&!!(window.SpeechRecognition||window.webkitSpeechRecognition)}
 function speechSupported(){return typeof window!=='undefined'&&'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window}
-function voiceControls(id,locked=false){return '<button type="button" '+(locked?'disabled':'')+' id="dictate_'+id+'" onclick="toggleDictation(\''+id+'\')" aria-pressed="false"><span class="voice-pulse" aria-hidden="true"></span>Start microphone</button><span id="voiceStatus_'+id+'" class="voice-status" role="status">'+(voiceSupported()?'Speak when ready; review text before sending.':'Browser dictation unavailable. Type or use device dictation.')+'</span><span class="voice-note">Voice recognition or playback may be processed by your browser provider.</span>'}
+function voiceControls(id,locked=false){if(id==='chatInput')return '<button type="button" class="chat-hold-talk" '+(locked?'disabled':'')+holdTalkAttributes(-1)+'><span class="voice-pulse" aria-hidden="true"></span><span class="ptt-label">Hold to talk</span></button><span id="voiceStatus_chatInput" class="voice-status">Hold, speak, release to send. Press Esc to cancel.</span><span class="voice-note">Voice recognition or playback may be processed by your browser provider.</span>';return '<button type="button" '+(locked?'disabled':'')+' id="dictate_'+id+'" onclick="toggleDictation(\''+id+'\')" aria-pressed="false"><span class="voice-pulse" aria-hidden="true"></span>Start microphone</button><span id="voiceStatus_'+id+'" class="voice-status" role="status">'+(voiceSupported()?'Speak when ready; review text before sending.':'Browser dictation unavailable. Type or use device dictation.')+'</span><span class="voice-note">Voice recognition or playback may be processed by your browser provider.</span>'}
 function updateVoiceStatus(id,msg,listening){const status=document.getElementById('voiceStatus_'+id),button=document.getElementById('dictate_'+id);if(status)status.textContent=msg;if(button){button.setAttribute('aria-pressed',listening?'true':'false');button.innerHTML='<span class="voice-pulse" aria-hidden="true"></span>'+(listening?'Stop microphone':'Start microphone')}}
-function stopDictation(){const current=voiceRecognition,id=voiceTarget;if(current){voiceRecognition=null;voiceTarget=null;voiceListening=false;try{current.abort()}catch{}if(id)updateVoiceStatus(id,'Dictation stopped. Review text before sending.',false)}}
+function stopDictation(){if(holdTalk)cancelHoldTalk();const current=voiceRecognition,id=voiceTarget;if(current){voiceRecognition=null;voiceTarget=null;voiceListening=false;try{current.abort()}catch{}if(id)updateVoiceStatus(id,'Dictation stopped. Review text before sending.',false)}}
 function toggleDictation(id){if(voiceRecognition){stopDictation();return;}const input=document.getElementById(id);if(!input)return;if(!voiceSupported()){updateVoiceStatus(id,'Speech recognition is unavailable in this browser. Try Chrome, Safari, or device dictation.',false);return;}const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;let recognizer;try{recognizer=new Recognition();recognizer.lang=navigator.language||'en-US';recognizer.continuous=false;recognizer.interimResults=true;const initial=input.value.trim();let finalText='',error='';voiceRecognition=recognizer;voiceTarget=id;voiceListening=true;recognizer.onstart=()=>{if(voiceRecognition===recognizer)updateVoiceStatus(id,'Listening… speak your command.',true)};recognizer.onresult=event=>{if(voiceRecognition!==recognizer||!input.isConnected)return;finalText='';let interim='';for(let i=0;i<event.results.length;i++){const result=event.results[i];if(result.isFinal)finalText+=result[0].transcript+' ';else interim+=result[0].transcript;}input.value=[initial,finalText.trim(),interim.trim()].filter(Boolean).join(' ');};recognizer.onerror=event=>{if(voiceRecognition!==recognizer)return;error=event.error==='not-allowed'?'Microphone permission not granted. Use typing or device dictation.':('Dictation unavailable: '+event.error+'.');updateVoiceStatus(id,error,false)};recognizer.onend=()=>{if(voiceRecognition!==recognizer)return;voiceRecognition=null;voiceTarget=null;voiceListening=false;updateVoiceStatus(id,error||'Review your transcript before sending.',false)};recognizer.start();updateVoiceStatus(id,'Requesting microphone access…',true)}catch(err){voiceRecognition=null;voiceTarget=null;voiceListening=false;updateVoiceStatus(id,'Dictation could not start. Type your command instead.',false)}}
 function stopSpeech(){if(speechSupported())window.speechSynthesis.cancel()}
 function speakText(text){if(!speechSupported()){const s=document.getElementById('voiceStatus_chatInput');if(s)s.textContent='Spoken audio is unavailable in this browser.';return;}stopSpeech();const utterance=new window.SpeechSynthesisUtterance(String(text).replace(/https?:\/\/\S+/g,' link ').replace(/[*#`]/g,''));const voices=window.speechSynthesis.getVoices();const language=navigator.language||'en-US';utterance.lang=language;const localVoice=voices.find(v=>v.localService&&v.lang===language)||voices.find(v=>v.localService&&v.lang.startsWith('en'));if(localVoice)utterance.voice=localVoice;utterance.rate=.94;utterance.pitch=.86;utterance.onerror=()=>{const s=document.getElementById('voiceStatus_chatInput');if(s)s.textContent='Audio unavailable or interrupted.'};window.speechSynthesis.speak(utterance)}
