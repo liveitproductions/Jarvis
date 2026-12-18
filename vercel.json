@@ -18,6 +18,9 @@
     },
     "api/worker.js": {
       "maxDuration": 180
+    },
+    "api/voice.js": {
+      "maxDuration": 120
     }
   },
   "crons": [
