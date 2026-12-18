@@ -1006,6 +1006,12 @@ header .brand-talk{margin:0;padding:0;min-height:0;border:0;background:transpare
  .chief-ring,.chief-logo-core{animation:none!important}
 }
 
+
+.microphone-check{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;max-width:100%;text-align:center}
+.microphone-check button{font-size:12px;min-height:32px;padding:5px 10px}
+#view .microphone-check small{font-size:12px;max-width:510px;overflow-wrap:anywhere;line-height:1.35}
+.voice-tools .microphone-check{flex-basis:100%;justify-content:flex-start;text-align:left}
+
 </style></head><body><header><button type="button" class="brand-talk" data-hold-talk="0" aria-pressed="false" onpointerdown="beginHoldTalk(event,0)" onpointerup="releaseHoldTalk(event)" onpointercancel="cancelHoldEvent(event)" onlostpointercapture="cancelHoldEvent(event)" onkeydown="keyHoldTalk(event,0)" onkeyup="releaseHoldKey(event)" onblur="blurHoldTalk(event)" oncontextmenu="event.preventDefault()" onclick="holdTalkClick(event,0)" aria-label="Hold to talk to COLETO" title="Hold to talk to COLETO"><img class="hudmark brand-logo" src="/assets/coleto-logo.webp" width="44" height="44" alt="" aria-hidden="true"></button><span class="brand-wordmark">COLETO</span> <small style="font-size:11px;letter-spacing:2px">EXECUTIVE OS</small><span class="hudstatus">LOCKED</span><button id="syncIndicator" onclick="go('Cloud Sync')" hidden>Sync off</button><button id="sessionExit" onclick="signOut()" hidden>Sign out</button></header><div id="holdTalkNotice" class="hold-talk-notice" role="status" aria-live="polite" hidden></div><main><aside id="nav"></aside><section id="view"></section></main><div class="hudfooter">COLETO // EXECUTIVE OPERATIONS</div><script>
 const roles=['COLETO — Chief of Staff','SARAH — Executive Assistant','AVA — Marketing','BOBBY — Analytics','ATLAS — Contracts','HUNTER — Sales','SCOUT — Intelligence','PENNY — Finance','MILES — Operations','NEXUS — Technology'];const modules=['Daily briefing','Email center','Calendar','Documents','Contract radar','Sales intelligence','Marketing','Financial overview','Project management','Task center'];let tasks=JSON.parse(localStorage.getItem('jarvis-tasks')||'[]'),settings=JSON.parse(localStorage.getItem('jarvis-settings')||'{}');let page='Overview';let reports=JSON.parse(localStorage.getItem('coleto-reports')||'[]');const moduleRoles=[0,1,1,1,4,5,2,7,8,0];const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){localStorage.setItem('jarvis-tasks',JSON.stringify(tasks));localStorage.setItem('jarvis-settings',JSON.stringify(settings));localStorage.setItem('coleto-reports',JSON.stringify(reports));syncQueue()}function render(){if(holdTalk)cancelHoldTalk();if(!hasAccess()){renderLocked();return;}if(voiceRecognition)stopDictation();auditAssignments();renderDeckNav();let v=document.getElementById('view');if(!isPortfolio()&&sharedPages.includes(page)){sharedPage(v);return;}if(isReportPage()){renderModule(v);return;}if(page==='Govt Contract Scraper'){renderContractScraper(v);return;}if(page==='Cloud Tasks'||page==='Approvals'){renderCloud(v);return;}if(page==='Executive Chat'){renderChat(v);return;}if(page==='Operations Monitor'){renderMonitor(v);return;}if(page==='Business Workspaces'){renderWorkspace(v);return;}if(page==='Intelligence Map'){renderIntelligenceMap(v);return;}if(page==='Cloud Sync'){renderSync(v);return;}if(page==='Executive CRM'){renderCRM(v);return;}if(page==='Integrations'){renderGoogle(v);return;}if(page==='Overview'){renderDeck(v);}else if(page==='Agents'){renderAgentDeck(v);}else if(page==='Tasks'){v.innerHTML='<h2>Task history</h2><div class="panel"><h3>Background execution</h3><p id="backgroundInfo" role="status">'+e(backgroundInfo())+'</p><button class="primary" onclick="queueBackgroundBatch()" '+(bgBusy||aiBusy||!companyRows(tasks).some(t=>localTaskState(t)==='queued')?'disabled':'')+'>Run queued tasks in background ('+companyRows(tasks).filter(t=>localTaskState(t)==='queued').length+')</button> <button onclick="refreshBackground(true)">Refresh cloud progress</button> <button onclick="go(\'Cloud Tasks\')">Cloud tasks</button></div><button onclick="runQueued()" '+(aiBusy||!companyRows(tasks).some(t=>localTaskState(t)==='queued')?'disabled':'')+'>Run queued tasks in this tab ('+companyRows(tasks).filter(t=>localTaskState(t)==='queued').length+')</button> <button onclick="runAudit()">Review local routing</button> <button onclick="aiAudit()" '+(aiBusy?'disabled':'')+'>AI review workspace tasks</button> <button onclick="setAccess()">Connect AI</button><p role="status" aria-live="polite" id="localRunStatus">'+e(visibleRunMessage()||'Queued tasks are not running. Select Run AI or Run queued tasks to start.')+'</p><p><small>Runs may take up to 3 minutes each. Reports are saved when execution succeeds. Manual overrides are preserved.</small></p>'+companyEntries(tasks).map(({x:t,i})=>'<div class="panel"><small>'+e(t.role)+' / '+e(t.scope)+'</small><pre>'+e(t.text)+'</pre>'+assignmentControls(t,i)+'<button onclick="remove('+i+')">Remove</button></div>').join('')}else if(page==='Customize'){v.innerHTML='<h2>Customize COLETO</h2><div class="panel"><label>Dashboard greeting</label><textarea id="greeting">'+e(settings.greeting||'')+'</textarea><button onclick="settings.greeting=document.getElementById(\'greeting\').value;save();go(\'Overview\')">Save greeting</button><h2>Interface change request</h2><textarea id="change" placeholder="Describe desired changes"></textarea><button onclick="requestChange()">Save change request</button><p><small>Requests are stored locally for review; automatic code changes are not enabled.</small></p></div>'}else if(page==='Routines'){v.innerHTML='<h2>Autonomous routines</h2><div class="panel"><p>'+(isPortfolio()?'Daily public research: contract radar, sales intelligence and executive briefing.':'Run research in the background exclusively for '+e(activeWorkspace)+'. Existing automatic schedules are portfolio-wide; company-specific runs appear in Cloud Tasks and Reports.')+'</p><div class="grid"><div class="panel"><h3>ATLAS</h3><p>Contract radar</p><button onclick="runRoutine(\'contracts\')">Run Now</button></div><div class="panel"><h3>HUNTER</h3><p>Sales intelligence</p><button onclick="runRoutine(\'sales\')">Run Now</button></div><div class="panel"><h3>COLETO</h3><p>Executive briefing</p><button onclick="runRoutine(\'briefing\')">Run Now</button></div></div><div id="routineActivity"></div><button onclick="syncRoutineReports()">'+(isPortfolio()?'Sync scheduled reports':'Sync company reports')+'</button><p id="scheduleStatus">Select Sync to retrieve completed reports.</p></div>'}else{v.innerHTML='<h2>'+page+'</h2><div class="panel">Not connected. Server-side integrations and scheduled execution require configuration.</div>'}}/* Report library — local and cloud reports use the existing collections. */
 const reportLibraryViews=new Map();
@@ -1316,7 +1322,7 @@ const metrics=[['Local assignments',companyRows(tasks).length,'Tasks','On this b
 const metricHtml=metrics.map(([label,value,dest,desc])=>'<button class="metric" onclick="go(\''+dest+'\')"><strong'+(dest==='Approvals'?' id="companyApprovalCount"':dest==='All reports'?' id="companyReportCount"':dest==='Tasks'?' id="companyTaskCount"':'')+'>'+e(value)+'</strong><span>'+e(label)+'</span><small>'+e(desc)+'</small></button>').join('');
 const recent=companyRows(reports).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,4);
 const localRows=recent.length?recent.map(r=>'<button class="intelligence-row" onclick="openReportByIndex('+reports.indexOf(r)+')"><span class="agent-glyph" aria-hidden="true">▧</span><div><strong>'+e(r.title||r.module)+'</strong><small>'+e(r.module)+' · '+e(r.source||'Saved')+'</small></div><span class="count">↗</span></button>').join(''):'<p><small>No reports saved in this browser. Synchronize scheduled reports to retrieve cloud intelligence.</small></p>';
-v.innerHTML='<div class="chief-center"><div class="panel core-panel overview-chief"><div class="chief-title"><h2>COLETO</h2><small>Executive Chief of Staff</small></div><button class="chief-talk" type="button"'+holdTalkAttributes(0)+' aria-label="Hold to talk to COLETO, executive chief of staff"><span class="chief-emblem" aria-hidden="true"><span class="chief-ring outer"></span><span class="chief-ring arc"></span><span class="chief-ring double"></span><span class="chief-ring ticks"></span><span class="chief-logo-core"><img src="/assets/coleto-logo.webp" width="256" height="256" alt=""></span></span><span class="chief-voice-label"><span class="voice-pulse" aria-hidden="true"></span><span class="ptt-label">Hold to talk</span></span></button><small>'+roles.length+' specialist roles · '+e(activeWorkspace)+'</small></div><div class="chief-shortcuts"><button class="primary" onclick="openAgentChat(0,false)">Executive chat</button><button onclick="go(\'Operations Monitor\')">Operations monitor</button><button onclick="go(\'Govt Contract Scraper\')">Contract intelligence</button></div></div>'+companyPicker()+legacyPanel()+'<div class="deck-heading"><div><div class="deck-eyebrow">Executive operations</div><h1>'+e(isPortfolio()?(settings.greeting||'Executive command center'):activeWorkspace)+'</h1><p>Command, delegate, and monitor '+e(activeWorkspace)+'.</p></div><div class="deck-date">'+e(new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric',year:'numeric'}).format(new Date()))+'</div></div>'+
+v.innerHTML='<div class="chief-center"><div class="panel core-panel overview-chief"><div class="chief-title"><h2>COLETO</h2><small>Executive Chief of Staff</small></div><button class="chief-talk" type="button"'+holdTalkAttributes(0)+' aria-label="Hold to talk to COLETO, executive chief of staff"><span class="chief-emblem" aria-hidden="true"><span class="chief-ring outer"></span><span class="chief-ring arc"></span><span class="chief-ring double"></span><span class="chief-ring ticks"></span><span class="chief-logo-core"><img src="/assets/coleto-logo.webp" width="256" height="256" alt=""></span></span><span class="chief-voice-label"><span class="voice-pulse" aria-hidden="true"></span><span class="ptt-label">Hold to talk</span></span></button><small>'+roles.length+' specialist roles · '+e(activeWorkspace)+'</small></div><div class="chief-shortcuts"><button class="primary" onclick="openAgentChat(0,false)">Executive chat</button><button onclick="go(\'Operations Monitor\')">Operations monitor</button><button onclick="go(\'Govt Contract Scraper\')">Contract intelligence</button></div>'+microphoneControls()+'</div>'+companyPicker()+legacyPanel()+'<div class="deck-heading"><div><div class="deck-eyebrow">Executive operations</div><h1>'+e(isPortfolio()?(settings.greeting||'Executive command center'):activeWorkspace)+'</h1><p>Command, delegate, and monitor '+e(activeWorkspace)+'.</p></div><div class="deck-date">'+e(new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric',year:'numeric'}).format(new Date()))+'</div></div>'+
 '<div class="deck-metrics">'+metricHtml+'</div>'+
 '<div class="panel specialist-network"><div class="panel-heading"><h2>Agent network</h2><button onclick="go(\'Agents\')">Directory</button></div><div class="agent-grid">'+agentTiles(true)+'</div></div>'+ 
 '<div class="deck-main deck-terminal-only">'+ 
@@ -1325,6 +1331,137 @@ v.innerHTML='<div class="chief-center"><div class="panel core-panel overview-chi
 '<div class="deck-section"><div class="panel-heading"><h2>Report center</h2><button onclick="go(\'All reports\')">View all reports</button></div><div class="deck-module-grid">'+modules.map((x,i)=>'<button class="module-link" onclick="go(modules['+i+'])"><span class="navicon" aria-hidden="true">'+moduleIcons[i]+'</span>'+e(x)+'<small>'+companyRows(reports).filter(r=>r.module===x).length+'</small></button>').join('')+'</div></div>';
 }
 
+
+/* Direct audio capture avoids the fragile Web Speech recognition service used
+   by embedded browsers. Audio goes to our authenticated transcription endpoint
+   only after release; disabling/cancelling stops every microphone track. */
+let microphoneStatus='Check microphone if voice capture fails. Audio is sent for transcription only when you release.',microphoneTesting=false;
+function recorderSupported(){return !!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder)}
+function microphoneProblem(err){
+ const name=err?.name;
+ if(name==='NotAllowedError'||name==='PermissionDeniedError'||name==='SecurityError')return 'Microphone access is blocked. Allow microphone access for this site and app. If using the ChatGPT in-app browser, open COLETO in Chrome or Safari and allow the microphone there.';
+ if(name==='NotFoundError'||name==='DevicesNotFoundError')return 'No microphone was found. Connect or select a microphone in your device settings.';
+ if(name==='NotReadableError'||name==='TrackStartError'||name==='AbortError')return 'Your microphone could not be opened. Close other apps using it and check your device microphone settings.';
+ return 'Microphone could not start'+(name?' ('+name+')':'')+'. Try Check microphone or open COLETO in Chrome or Safari.';
+}
+function stopMicStream(stream){try{for(const t of stream?.getTracks?.()||[])t.stop()}catch{}}
+function setMicStatus(message){microphoneStatus=message;const el=document.getElementById('microphoneStatus');if(el)el.textContent=message}
+function microphoneControls(){return '<div class="microphone-check"><button type="button" onclick="checkMicrophone()">Check microphone</button><small id="microphoneStatus" role="status">'+e(microphoneStatus)+'</small></div>'}
+async function checkMicrophone(){
+ if(microphoneTesting||holdTalk||!hasAccess())return;
+ if(!navigator.mediaDevices?.getUserMedia){setMicStatus('This browser does not expose microphone recording. Open COLETO in Chrome or Safari and allow microphone access.');holdTalkNotice(microphoneStatus,true);return}
+ if(!window.MediaRecorder){setMicStatus('Direct recording is not available in this browser. Use Chrome or Safari for the most reliable voice capture.');holdTalkNotice(microphoneStatus,true);return}
+ microphoneTesting=true;const generation=authGeneration;let stream=null;
+ setMicStatus('Requesting microphone access… Allow the browser permission prompt.');
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  if(generation!==authGeneration||!hasAccess())return;
+  if(!stream.getAudioTracks?.().some(t=>t.readyState==='live'))throw Object.assign(new Error(),{name:'NotFoundError'});
+  setMicStatus('Microphone ready. Hold an agent button until Listening appears, then speak and release.');
+ }catch(err){if(generation===authGeneration)setMicStatus(microphoneProblem(err))}
+ finally{stopMicStream(stream);microphoneTesting=false;if(generation===authGeneration&&hasAccess())holdTalkNotice(microphoneStatus,true)}
+}
+function chooseRecordingType(){
+ const types=['audio/webm;codecs=opus','audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/ogg;codecs=opus','audio/webm'];
+ return types.find(type=>{try{return window.MediaRecorder.isTypeSupported?.(type)}catch{return false}})||'';
+}
+function startVoiceMeter(h){
+ const AudioContext=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContext)return;
+ try{
+  const ac=new AudioContext();h.audioContext=ac;
+  const source=ac.createMediaStreamSource(h.stream),analyser=ac.createAnalyser();h.audioSource=source;h.analyser=analyser;
+  analyser.fftSize=1024;source.connect(analyser);
+  const samples=new Float32Array(analyser.fftSize);
+  function measure(){
+   if(holdTalk!==h||h.released)return;
+   if(ac.state==='running'){
+    analyser.getFloatTimeDomainData(samples);let sum=0;for(const v of samples)sum+=v*v;
+    const rms=Math.sqrt(sum/samples.length);h.meterSamples=(h.meterSamples||0)+1;
+    if(rms>.004)h.soundSamples=(h.soundSamples||0)+1;
+   }
+   h.meterTimer=setTimeout(measure,100);
+  }
+  measure();
+ }catch{}
+}
+function stopVoiceMeter(h){clearTimeout(h.meterTimer);try{h.audioSource?.disconnect()}catch{}try{h.audioContext?.close()?.catch(()=>{})}catch{}h.audioContext=null}
+function disposeRecording(h){
+ stopVoiceMeter(h);try{h.uploadController?.abort()}catch{}
+ if(h.recorder&&h.recorder.state!=='inactive')try{h.recorder.stop()}catch{}
+ stopMicStream(h.stream);h.stream=null;
+}
+function setRecordError(h,message){
+ if(holdTalk!==h)return;
+ h.error=message;h.ended=true;
+ setMicStatus(message);
+ holdTalkNotice(message,true);
+ if(h.released)finishHoldTalk(h);else holdTalkUI(h,true,message,'Release');
+}
+async function beginAudioRecording(h){
+ h.mode='recording';h.chunks=[];h.byteCount=0;h.meterSamples=0;h.soundSamples=0;
+ holdTalkUI(h,true,'Opening microphone for '+h.agent+'… hold until Listening appears.','Starting…');
+ // Normal microphone permission may be asynchronous; a release during the
+ // prompt invalidates the session, and the eventual stream is immediately closed.
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  if(holdTalk!==h||h.released||!holdTalkValid(h)){stopMicStream(stream);return}
+  h.stream=stream;
+  if(!stream.getAudioTracks?.().some(t=>t.readyState==='live'))throw Object.assign(new Error(),{name:'NotFoundError'});
+  const mime=chooseRecordingType();
+  let r;
+  try{r=new window.MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),audioBitsPerSecond:48000})}catch{r=new window.MediaRecorder(stream)}
+  h.recorder=r;h.recordingMime=r.mimeType||mime;
+  r.ondataavailable=ev=>{
+   if(holdTalk!==h||!ev.data?.size)return;
+   h.byteCount+=ev.data.size;
+   if(h.byteCount>2621440){cancelHoldTalk('Recording is too large. Try a shorter voice command.');return}
+   h.chunks.push(ev.data);
+  };
+  r.onerror=()=>{if(holdTalk===h){h.error='The browser interrupted microphone recording. Check the microphone and try again.';disposeRecording(h);setRecordError(h,h.error)}};
+  r.onstop=()=>{if(holdTalk!==h)return;h.ended=true;stopVoiceMeter(h);stopMicStream(h.stream);h.stream=null;if(h.released)transcribeRecording(h);else setRecordError(h,'The microphone stopped before release. Check the microphone and hold again.')};
+  r.onstart=()=>{if(holdTalk!==h||h.released)return;h.started=true;h.startedAt=Date.now();setMicStatus('Microphone ready — direct recording enabled.');holdTalkUI(h,true,'Listening to '+h.agent+'… speak, then release to send.','Listening…');startVoiceMeter(h)};
+  r.start(250);
+ }catch(err){disposeRecording(h);setRecordError(h,microphoneProblem(err))}
+}
+function releaseAudioRecording(h){
+ if(!h.started||!h.recorder){
+  h.error=h.error||'Microphone was not ready. Select Check microphone, allow access, then hold until Listening appears.';
+  disposeRecording(h);finishHoldTalk(h);return;
+ }
+ stopVoiceMeter(h);h.duration=Date.now()-h.startedAt;
+ if(h.ended){if(h.error)finishHoldTalk(h);else transcribeRecording(h);return}
+ h.timer=setTimeout(()=>{if(holdTalk===h){h.error='Microphone recording did not finish. Try again.';disposeRecording(h);finishHoldTalk(h)}},5000);
+ try{h.recorder.stop()}catch{h.error='Microphone recording could not finish. Try again.';disposeRecording(h);finishHoldTalk(h)}
+ // stop() flushes the final recorded data; stop the actual capture immediately.
+ stopMicStream(h.stream);h.stream=null;
+}
+async function transcribeRecording(h){
+ if(holdTalk!==h||!h.released||h.uploading)return;
+ clearTimeout(h.timer);
+ if(!holdTalkValid(h)){cancelHoldTalk();return}
+ if(h.error){finishHoldTalk(h);return}
+ if(!h.chunks.length||h.byteCount<100||h.duration<250){h.error='No usable speech was captured. Hold until Listening appears and speak before releasing.';finishHoldTalk(h);return}
+ if(h.meterSamples>=5&&h.soundSamples===0){h.error='The microphone appears silent. Check the selected input and microphone volume, then try again.';setMicStatus(h.error);finishHoldTalk(h);return}
+ h.uploading=true;
+ holdTalkUI(h,false,'Transcribing your recording for '+h.agent+'…','Transcribing…');
+ h.uploadController=new AbortController();
+ h.timer=setTimeout(()=>{if(holdTalk===h){h.error='Voice transcription timed out. Try a shorter recording.';setMicStatus(h.error);finishHoldTalk(h)}},105000);
+ try{
+  const mime=h.recorder?.mimeType||h.recordingMime||h.chunks[0]?.type;
+  const recording=new Blob(h.chunks,{type:mime||'audio/webm'});
+  const bytes=new Uint8Array(await recording.arrayBuffer());
+  // Encode in chunks to avoid argument limits and keep under Vercel's body cap.
+  let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+  if(holdTalk!==h||!holdTalkValid(h))return;
+  const r=await apiFetch('/api/voice',{method:'POST',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({audio:btoa(binary),mime:recording.type}),signal:h.uploadController.signal});
+  const data=await r.json().catch(()=>({}));
+  if(holdTalk!==h||!holdTalkValid(h))return;
+  if(!r.ok||typeof data.text!=='string'||!data.text.trim())throw Error(data.error||'Transcription failed (HTTP '+r.status+').');
+  h.final=data.text.trim();h.interim='';h.error='';
+ }catch(err){if(holdTalk!==h)return;h.error=err?.name==='AbortError'?'Transcription cancelled.':err.message||'Voice transcription failed. Try again.';setMicStatus(h.error)}
+ finally{h.chunks=[];if(holdTalk===h)finishHoldTalk(h)}
+}
 
 /* Push to talk. A real press starts capture; a release finalizes it exactly once.
    No API request is made while held, after cancellation, or for empty speech. */
@@ -1356,6 +1493,7 @@ function cancelHoldTalk(message='Recording cancelled. Nothing was sent.'){
  if(!clearHoldTalk(h))return;
  holdIgnoreClickUntil=Date.now()+1000;
  try{h.recognition?.abort()}catch{}
+ disposeRecording(h);
  holdTalkNotice(message,true);
 }
 function cancelHoldEvent(event){
@@ -1368,7 +1506,7 @@ function beginHoldTalk(event,index,key=null){
  if(!hasAccess())return;
  event.preventDefault?.();
  holdIgnoreClickUntil=Date.now()+1000;
- if(holdTalk)return;
+ if(holdTalk||microphoneTesting)return;
  if(chatBusy){holdTalkNotice('Wait for the current agent response before speaking again.',true);return}
  if(page==='Executive Chat'&&document.getElementById('chatInput')?.value.trim()){
   holdTalkNotice('Send or clear your typed draft before holding to talk.',true);return;
@@ -1379,8 +1517,13 @@ function beginHoldTalk(event,index,key=null){
  const h={agent,scope:activeWorkspace,generation:authGeneration,companyEpoch,agentEpoch:chatAgentEpoch,sourcePage:page,button,key,pointerId:key?null:event.pointerId,recognition:null,released:false,ended:false,started:false,final:'',interim:'',error:'',timer:null,limit:null};
  holdTalk=h;
  if(h.pointerId!==null){try{button.setPointerCapture(h.pointerId)}catch{}}
+ if(recorderSupported()){
+  h.limit=setTimeout(()=>{if(holdTalk===h&&!h.released)cancelHoldTalk('Recording reached its 60-second limit. Hold again for a shorter command.')},60000);
+  beginAudioRecording(h);return;
+ }
+ h.mode='recognition';
  if(!voiceSupported()){
-  h.error='Microphone speech recognition is unavailable in this browser. Use typed chat or device dictation.';
+  h.error='Microphone recording is unavailable in this browser. Open COLETO in Chrome or Safari and allow microphone access.';setMicStatus(h.error);
   h.ended=true;holdTalkUI(h,true,h.error,'Release for chat');return;
  }
  try{
@@ -1391,7 +1534,7 @@ function beginHoldTalk(event,index,key=null){
    h.final=final.trim();h.interim=interim.trim();
    if(!h.released&&!h.ended)holdTalkNotice('Listening to '+h.agent+'…'+(h.final||h.interim?' '+[h.final,h.interim].filter(Boolean).join(' ').slice(-140):'')+' Release to send.');
   };
-  r.onerror=ev=>{if(holdTalk!==h)return;h.error=ev.error==='not-allowed'||ev.error==='service-not-allowed'?'Microphone permission was not granted. Allow access in your browser and hold again, or type your message.':ev.error==='no-speech'?'No speech detected. Hold the button and speak again.':'Voice recognition unavailable ('+String(ev.error||'unknown')+'). Try again or type your message.';holdTalkNotice(h.error,!h.released)};
+  r.onerror=ev=>{if(holdTalk!==h)return;h.error=ev.error==='not-allowed'||ev.error==='service-not-allowed'?microphoneProblem({name:'NotAllowedError'}):ev.error==='audio-capture'?microphoneProblem({name:'NotReadableError'}):ev.error==='no-speech'?'No speech detected. Hold the button and speak again.':'Browser voice recognition unavailable ('+String(ev.error||'unknown')+'). Open COLETO in Chrome or Safari for direct microphone recording.';setMicStatus(h.error);holdTalkNotice(h.error,!h.released)};
   r.onend=()=>{if(holdTalk!==h)return;h.ended=true;if(h.released)finishHoldTalk(h);else holdTalkUI(h,true,h.error||(h.final?'Speech captured. Release to send.':'Release and try again.'),h.final&&!h.error?'Release to send':'Release')};
   holdTalkUI(h,true,'Starting microphone for '+agent+'… keep holding.','Starting…');
   r.start();
@@ -1411,6 +1554,7 @@ function releaseHoldTalk(event,fromKey=false){
  clearTimeout(h.limit);
  if(!holdTalkValid(h)){cancelHoldTalk();return}
  holdTalkUI(h,false,'Finishing speech for '+h.agent+'…','Sending…');
+ if(h.mode==='recording'){releaseAudioRecording(h);return}
  // The microphone may have stopped early (e.g. permission denied). In all
  // cases wait for the physical release before submitting/correcting anything.
  if(h.ended||!h.recognition){finishHoldTalk(h);return}
@@ -1422,12 +1566,13 @@ function finishHoldTalk(h){
  const valid=holdTalkValid(h),words=[h.final,h.interim].filter(Boolean).join(' ').trim();
  if(!clearHoldTalk(h))return;
  if(!h.ended)try{h.recognition?.abort()}catch{}
+ disposeRecording(h);
  if(!valid)return;
  if(h.error||h.interim||!h.final){
   // Never auto-send incomplete, errored, or empty recognition.
   const message=h.error||(words?'Speech was not fully finalized. Review the draft before sending.':'No speech captured. Hold the button and speak again.');
   holdTalkNotice(message,true);
-  if(words||!voiceSupported()||h.error&&h.error.includes('permission')){selectChatAgent(h.agent,false);const field=document.getElementById('chatInput');if(field)field.value=words;chatStatus=message;paintChatHistory()}
+  if(words||h.mode==='recognition'&&(!voiceSupported()||h.error&&/access is blocked|permission/i.test(h.error))){selectChatAgent(h.agent,false);const field=document.getElementById('chatInput');if(field)field.value=words;chatStatus=message;paintChatHistory()}
   return;
  }
  holdTalkNotice('');
@@ -1453,7 +1598,7 @@ document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&holdTalk
 let voiceRecognition=null,voiceTarget=null,voiceStatusText='',voiceListening=false;
 function voiceSupported(){return typeof window!=='undefined'&&!!(window.SpeechRecognition||window.webkitSpeechRecognition)}
 function speechSupported(){return typeof window!=='undefined'&&'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window}
-function voiceControls(id,locked=false){if(id==='chatInput')return '<button type="button" class="chat-hold-talk" '+(locked?'disabled':'')+holdTalkAttributes(-1)+'><span class="voice-pulse" aria-hidden="true"></span><span class="ptt-label">Hold to talk</span></button><span id="voiceStatus_chatInput" class="voice-status">Hold, speak, release to send. Press Esc to cancel.</span><span class="voice-note">Voice recognition or playback may be processed by your browser provider.</span>';return '<button type="button" '+(locked?'disabled':'')+' id="dictate_'+id+'" onclick="toggleDictation(\''+id+'\')" aria-pressed="false"><span class="voice-pulse" aria-hidden="true"></span>Start microphone</button><span id="voiceStatus_'+id+'" class="voice-status" role="status">'+(voiceSupported()?'Speak when ready; review text before sending.':'Browser dictation unavailable. Type or use device dictation.')+'</span><span class="voice-note">Voice recognition or playback may be processed by your browser provider.</span>'}
+function voiceControls(id,locked=false){if(id==='chatInput')return '<button type="button" class="chat-hold-talk" '+(locked?'disabled':'')+holdTalkAttributes(-1)+'><span class="voice-pulse" aria-hidden="true"></span><span class="ptt-label">Hold to talk</span></button><span id="voiceStatus_chatInput" class="voice-status">Hold, speak, release to send. Press Esc to cancel.</span><span class="voice-note">Recordings are sent for AI transcription on release; COLETO does not save the audio.</span>'+microphoneControls();return '<button type="button" '+(locked?'disabled':'')+' id="dictate_'+id+'" onclick="toggleDictation(\''+id+'\')" aria-pressed="false"><span class="voice-pulse" aria-hidden="true"></span>Start microphone</button><span id="voiceStatus_'+id+'" class="voice-status" role="status">'+(voiceSupported()?'Speak when ready; review text before sending.':'Browser dictation unavailable. Type or use device dictation.')+'</span><span class="voice-note">Voice recognition or playback may be processed by your browser provider.</span>'}
 function updateVoiceStatus(id,msg,listening){const status=document.getElementById('voiceStatus_'+id),button=document.getElementById('dictate_'+id);if(status)status.textContent=msg;if(button){button.setAttribute('aria-pressed',listening?'true':'false');button.innerHTML='<span class="voice-pulse" aria-hidden="true"></span>'+(listening?'Stop microphone':'Start microphone')}}
 function stopDictation(){if(holdTalk)cancelHoldTalk();const current=voiceRecognition,id=voiceTarget;if(current){voiceRecognition=null;voiceTarget=null;voiceListening=false;try{current.abort()}catch{}if(id)updateVoiceStatus(id,'Dictation stopped. Review text before sending.',false)}}
 function toggleDictation(id){if(voiceRecognition){stopDictation();return;}const input=document.getElementById(id);if(!input)return;if(!voiceSupported()){updateVoiceStatus(id,'Speech recognition is unavailable in this browser. Try Chrome, Safari, or device dictation.',false);return;}const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;let recognizer;try{recognizer=new Recognition();recognizer.lang=navigator.language||'en-US';recognizer.continuous=false;recognizer.interimResults=true;const initial=input.value.trim();let finalText='',error='';voiceRecognition=recognizer;voiceTarget=id;voiceListening=true;recognizer.onstart=()=>{if(voiceRecognition===recognizer)updateVoiceStatus(id,'Listening… speak your command.',true)};recognizer.onresult=event=>{if(voiceRecognition!==recognizer||!input.isConnected)return;finalText='';let interim='';for(let i=0;i<event.results.length;i++){const result=event.results[i];if(result.isFinal)finalText+=result[0].transcript+' ';else interim+=result[0].transcript;}input.value=[initial,finalText.trim(),interim.trim()].filter(Boolean).join(' ');};recognizer.onerror=event=>{if(voiceRecognition!==recognizer)return;error=event.error==='not-allowed'?'Microphone permission not granted. Use typing or device dictation.':('Dictation unavailable: '+event.error+'.');updateVoiceStatus(id,error,false)};recognizer.onend=()=>{if(voiceRecognition!==recognizer)return;voiceRecognition=null;voiceTarget=null;voiceListening=false;updateVoiceStatus(id,error||'Review your transcript before sending.',false)};recognizer.start();updateVoiceStatus(id,'Requesting microphone access…',true)}catch(err){voiceRecognition=null;voiceTarget=null;voiceListening=false;updateVoiceStatus(id,'Dictation could not start. Type your command instead.',false)}}
